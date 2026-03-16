@@ -1,0 +1,36 @@
+package com.foodsaver.domain.usecase
+
+import com.foodsaver.domain.model.User
+import com.foodsaver.domain.model.UserRole
+import com.foodsaver.domain.repository.AuthRepository
+import javax.inject.Inject
+
+class LoginUseCase @Inject constructor(
+    private val authRepository: AuthRepository
+) {
+    suspend operator fun invoke(email: String, password: String, online: Boolean): Result<User> {
+        return if (online) {
+            authRepository.loginOnline(email, password)
+        } else {
+            authRepository.loginLocal(email, password)
+        }
+    }
+}
+
+class RegisterUseCase @Inject constructor(
+    private val authRepository: AuthRepository
+) {
+    suspend operator fun invoke(
+        name: String,
+        email: String,
+        password: String,
+        role: UserRole,
+        online: Boolean
+    ): Result<User> {
+        return if (online) {
+            authRepository.registerOnline(name, email, password, role)
+        } else {
+            authRepository.registerLocal(name, email, password, role)
+        }
+    }
+}

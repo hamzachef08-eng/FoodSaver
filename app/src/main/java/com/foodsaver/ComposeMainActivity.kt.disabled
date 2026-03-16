@@ -1,0 +1,21 @@
+package com.foodsaver
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import com.foodsaver.ui.compose.FoodSaverModernApp
+import com.foodsaver.ui.compose.theme.FoodSaverModernTheme
+
+class ComposeMainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            FoodSaverModernTheme(darkTheme = isSystemInDarkTheme()) {
+                FoodSaverModernApp()
+            }
+        }
+    }
+}

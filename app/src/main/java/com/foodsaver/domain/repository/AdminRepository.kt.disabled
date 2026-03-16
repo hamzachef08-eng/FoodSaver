@@ -1,0 +1,9 @@
+package com.foodsaver.domain.repository
+
+import com.foodsaver.domain.model.User
+import kotlinx.coroutines.flow.Flow
+
+interface AdminRepository {
+    fun observeUsers(): Flow<List<User>>
+    suspend fun setUserActive(userId: String, active: Boolean)
+}

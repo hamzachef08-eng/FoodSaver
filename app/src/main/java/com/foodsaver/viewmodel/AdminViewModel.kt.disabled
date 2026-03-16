@@ -1,0 +1,70 @@
+package com.foodsaver.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.foodsaver.data.repository.AdminRepositoryImpl
+import com.foodsaver.domain.model.Commerce
+import com.foodsaver.domain.model.User
+import com.foodsaver.domain.repository.AdminRepository
+import com.foodsaver.domain.repository.CommerceRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+
+data class AdminUiState(
+    val users: List<User> = emptyList(),
+    val pendingCommerces: List<Commerce> = emptyList(),
+    val message: String? = null
+)
+
+@HiltViewModel
+class AdminViewModel @Inject constructor(
+    private val adminRepository: AdminRepository,
+    private val commerceRepository: CommerceRepository
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(AdminUiState())
+    val uiState: StateFlow<AdminUiState> = _uiState.asStateFlow()
+
+    fun loadData() {
+        viewModelScope.launch {
+            (adminRepository as? AdminRepositoryImpl)?.syncUsers()
+            commerceRepository.syncCommerces()
+        }
+
+        adminRepository.observeUsers()
+            .onEach { users -> _uiState.value = _uiState.value.copy(users = users) }
+            .launchIn(viewModelScope)
+
+        commerceRepository.observeAllCommerces()
+            .onEach { commerces ->
+                _uiState.value = _uiState.value.copy(
+                    pendingCommerces = commerces.filter { !it.isApproved }
+                )
+            }
+            .launchIn(viewModelScope)
+    }
+
+    fun disableUser(userId: String, active: Boolean) {
+        viewModelScope.launch {
+            adminRepository.setUserActive(userId, active)
+            _uiState.value = _uiState.value.copy(message = if (active) "User enabled" else "User disabled")
+        }
+    }
+
+    fun approveCommerce(commerceId: String, approved: Boolean) {
+        viewModelScope.launch {
+            commerceRepository.approveCommerce(commerceId, approved)
+            _uiState.value = _uiState.value.copy(message = if (approved) "Commerce approved" else "Commerce rejected")
+        }
+    }
+
+    fun clearMessage() {
+        _uiState.value = _uiState.value.copy(message = null)
+    }
+}

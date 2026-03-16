@@ -1,0 +1,26 @@
+package com.foodsaver.domain.usecase
+
+import com.foodsaver.domain.model.MerchantStats
+import com.foodsaver.domain.model.Reservation
+import com.foodsaver.domain.model.ReservationStatus
+import javax.inject.Inject
+
+class ProcessMockPaymentUseCase @Inject constructor() {
+    suspend operator fun invoke(reservation: Reservation): Reservation {
+        return reservation.copy(
+            paid = true,
+            status = ReservationStatus.CONFIRMED
+        )
+    }
+}
+
+class CalculateMerchantStatsUseCase @Inject constructor() {
+    operator fun invoke(reservations: List<Reservation>): MerchantStats {
+        val confirmed = reservations.filter { it.status == ReservationStatus.CONFIRMED || it.status == ReservationStatus.COMPLETED }
+        return MerchantStats(
+            soldBaskets = confirmed.size,
+            revenue = confirmed.sumOf { it.totalPrice },
+            reservationsCount = reservations.size
+        )
+    }
+}

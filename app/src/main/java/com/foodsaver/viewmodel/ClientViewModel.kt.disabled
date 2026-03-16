@@ -1,0 +1,91 @@
+package com.foodsaver.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.foodsaver.domain.model.Commerce
+import com.foodsaver.domain.model.Panier
+import com.foodsaver.domain.model.Reservation
+import com.foodsaver.domain.model.ReservationStatus
+import com.foodsaver.domain.repository.CommerceRepository
+import com.foodsaver.domain.repository.PanierRepository
+import com.foodsaver.domain.repository.ReservationRepository
+import com.foodsaver.domain.usecase.ProcessMockPaymentUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.UUID
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+
+data class ClientUiState(
+    val commerces: List<Commerce> = emptyList(),
+    val paniers: List<Panier> = emptyList(),
+    val reservations: List<Reservation> = emptyList(),
+    val loading: Boolean = false,
+    val message: String? = null
+)
+
+@HiltViewModel
+class ClientViewModel @Inject constructor(
+    private val commerceRepository: CommerceRepository,
+    private val panierRepository: PanierRepository,
+    private val reservationRepository: ReservationRepository,
+    private val processMockPaymentUseCase: ProcessMockPaymentUseCase
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(ClientUiState())
+    val uiState: StateFlow<ClientUiState> = _uiState.asStateFlow()
+
+    fun loadCommerces() {
+        viewModelScope.launch { commerceRepository.syncCommerces() }
+        commerceRepository.observeApprovedCommerces()
+            .onEach { _uiState.value = _uiState.value.copy(commerces = it) }
+            .launchIn(viewModelScope)
+    }
+
+    fun loadPaniers(commerceId: String) {
+        viewModelScope.launch { panierRepository.syncPaniers(commerceId) }
+        panierRepository.observePaniersByCommerce(commerceId)
+            .onEach { _uiState.value = _uiState.value.copy(paniers = it) }
+            .launchIn(viewModelScope)
+    }
+
+    fun loadReservations(userId: String) {
+        viewModelScope.launch { reservationRepository.syncReservations(userId = userId) }
+        reservationRepository.observeUserReservations(userId)
+            .onEach { _uiState.value = _uiState.value.copy(reservations = it) }
+            .launchIn(viewModelScope)
+    }
+
+    fun reserveAndPay(userId: String, panier: Panier, merchantId: String) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(loading = true)
+            val pendingReservation = Reservation(
+                id = UUID.randomUUID().toString(),
+                userId = userId,
+                panierId = panier.id,
+                status = ReservationStatus.PENDING,
+                date = System.currentTimeMillis(),
+                merchantId = merchantId,
+                totalPrice = panier.price
+            )
+            val confirmed = processMockPaymentUseCase(pendingReservation)
+            reservationRepository.createReservation(confirmed)
+            _uiState.value = _uiState.value.copy(loading = false, message = "Reservation confirmed")
+        }
+    }
+
+    fun cancelReservation(reservationId: String) {
+        viewModelScope.launch {
+            reservationRepository.updateReservationStatus(reservationId, ReservationStatus.CANCELED.name)
+            _uiState.value = _uiState.value.copy(message = "Reservation canceled")
+        }
+    }
+
+    fun clearMessage() {
+        _uiState.value = _uiState.value.copy(message = null)
+    }
+}

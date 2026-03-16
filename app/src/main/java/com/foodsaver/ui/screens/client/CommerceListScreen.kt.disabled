@@ -1,0 +1,63 @@
+package com.foodsaver.ui.screens.client
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.foodsaver.ui.components.CommerceCard
+import com.foodsaver.viewmodel.ClientViewModel
+
+@Composable
+fun CommerceListScreen(
+    viewModel: ClientViewModel,
+    onCommerceClick: (String, String) -> Unit
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadCommerces()
+    }
+
+    Scaffold(
+        topBar = { TopAppBar(title = { Text("Commerces") }) },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { viewModel.loadCommerces() }) {
+                Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+            }
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(state.commerces) { commerce ->
+                CommerceCard(
+                    commerce = commerce,
+                    onClick = { onCommerceClick(commerce.id, commerce.ownerId) }
+                )
+            }
+            if (state.commerces.isEmpty()) {
+                item {
+                    Text("No approved commerces yet", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+}

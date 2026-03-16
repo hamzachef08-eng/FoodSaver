@@ -1,0 +1,26 @@
+package com.foodsaver.data.local.entity
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+@Entity(
+    tableName = "paniers",
+    foreignKeys = [
+        ForeignKey(
+            entity = CommerceEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["commerceId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("commerceId")]
+)
+data class PanierEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val price: Double,
+    val quantity: Int,
+    val commerceId: String
+)

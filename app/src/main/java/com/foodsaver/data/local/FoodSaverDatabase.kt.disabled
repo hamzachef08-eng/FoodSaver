@@ -1,0 +1,24 @@
+package com.foodsaver.data.local
+
+import androidx.room.Database
+import androidx.room.RoomDatabase
+import com.foodsaver.data.local.dao.CommerceDao
+import com.foodsaver.data.local.dao.PanierDao
+import com.foodsaver.data.local.dao.ReservationDao
+import com.foodsaver.data.local.dao.UserDao
+import com.foodsaver.data.local.entity.CommerceEntity
+import com.foodsaver.data.local.entity.PanierEntity
+import com.foodsaver.data.local.entity.ReservationEntity
+import com.foodsaver.data.local.entity.UserEntity
+
+@Database(
+    entities = [UserEntity::class, CommerceEntity::class, PanierEntity::class, ReservationEntity::class],
+    version = 1,
+    exportSchema = false
+)
+abstract class FoodSaverDatabase : RoomDatabase() {
+    abstract fun userDao(): UserDao
+    abstract fun commerceDao(): CommerceDao
+    abstract fun panierDao(): PanierDao
+    abstract fun reservationDao(): ReservationDao
+}

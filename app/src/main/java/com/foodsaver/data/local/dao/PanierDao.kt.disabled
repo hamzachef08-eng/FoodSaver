@@ -1,0 +1,30 @@
+package com.foodsaver.data.local.dao
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import com.foodsaver.data.local.entity.PanierEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface PanierDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(panier: PanierEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(paniers: List<PanierEntity>)
+
+    @Delete
+    suspend fun delete(panier: PanierEntity)
+
+    @Query("DELETE FROM paniers WHERE id = :panierId")
+    suspend fun deleteById(panierId: String)
+
+    @Query("SELECT * FROM paniers WHERE commerceId = :commerceId")
+    fun observeByCommerce(commerceId: String): Flow<List<PanierEntity>>
+
+    @Query("SELECT * FROM paniers WHERE id = :panierId LIMIT 1")
+    suspend fun getById(panierId: String): PanierEntity?
+}

@@ -1,0 +1,42 @@
+package com.foodsaver.di
+
+import com.foodsaver.data.repository.AdminRepositoryImpl
+import com.foodsaver.data.repository.AuthRepositoryImpl
+import com.foodsaver.data.repository.CommerceRepositoryImpl
+import com.foodsaver.data.repository.PanierRepositoryImpl
+import com.foodsaver.data.repository.ReservationRepositoryImpl
+import com.foodsaver.domain.repository.AdminRepository
+import com.foodsaver.domain.repository.AuthRepository
+import com.foodsaver.domain.repository.CommerceRepository
+import com.foodsaver.domain.repository.PanierRepository
+import com.foodsaver.domain.repository.ReservationRepository
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class RepositoryModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindAuthRepository(impl: AuthRepositoryImpl): AuthRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCommerceRepository(impl: CommerceRepositoryImpl): CommerceRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPanierRepository(impl: PanierRepositoryImpl): PanierRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindReservationRepository(impl: ReservationRepositoryImpl): ReservationRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAdminRepository(impl: AdminRepositoryImpl): AdminRepository
+}

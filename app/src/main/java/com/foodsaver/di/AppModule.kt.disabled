@@ -1,0 +1,58 @@
+package com.foodsaver.di
+
+import android.content.Context
+import androidx.room.Room
+import com.foodsaver.data.local.FoodSaverDatabase
+import com.foodsaver.data.local.dao.CommerceDao
+import com.foodsaver.data.local.dao.PanierDao
+import com.foodsaver.data.local.dao.ReservationDao
+import com.foodsaver.data.local.dao.UserDao
+import com.foodsaver.data.local.preferences.SessionDataStore
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.messaging.FirebaseMessaging
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object AppModule {
+
+    @Provides
+    @Singleton
+    fun provideDatabase(@ApplicationContext context: Context): FoodSaverDatabase {
+        return Room.databaseBuilder(context, FoodSaverDatabase::class.java, "foodsaver.db").build()
+    }
+
+    @Provides
+    fun provideUserDao(db: FoodSaverDatabase): UserDao = db.userDao()
+
+    @Provides
+    fun provideCommerceDao(db: FoodSaverDatabase): CommerceDao = db.commerceDao()
+
+    @Provides
+    fun providePanierDao(db: FoodSaverDatabase): PanierDao = db.panierDao()
+
+    @Provides
+    fun provideReservationDao(db: FoodSaverDatabase): ReservationDao = db.reservationDao()
+
+    @Provides
+    @Singleton
+    fun provideSessionDataStore(@ApplicationContext context: Context): SessionDataStore = SessionDataStore(context)
+
+    @Provides
+    @Singleton
+    fun provideFirebaseAuth(): FirebaseAuth = FirebaseAuth.getInstance()
+
+    @Provides
+    @Singleton
+    fun provideFirestore(): FirebaseFirestore = FirebaseFirestore.getInstance()
+
+    @Provides
+    @Singleton
+    fun provideMessaging(): FirebaseMessaging = FirebaseMessaging.getInstance()
+}

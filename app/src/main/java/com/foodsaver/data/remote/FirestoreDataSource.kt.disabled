@@ -1,0 +1,89 @@
+package com.foodsaver.data.remote
+
+import com.foodsaver.data.remote.dto.CommerceDto
+import com.foodsaver.data.remote.dto.PanierDto
+import com.foodsaver.data.remote.dto.ReservationDto
+import com.foodsaver.data.remote.dto.UserDto
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.tasks.await
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class FirestoreDataSource @Inject constructor(
+    private val firestore: FirebaseFirestore
+) {
+
+    suspend fun upsertUser(user: UserDto) {
+        firestore.collection(USERS).document(user.id).set(user).await()
+    }
+
+    suspend fun getUser(userId: String): UserDto? {
+        return firestore.collection(USERS).document(userId).get().await().toObject(UserDto::class.java)
+    }
+
+    suspend fun getUsers(): List<UserDto> {
+        return firestore.collection(USERS).get().await().toObjects(UserDto::class.java)
+    }
+
+    suspend fun upsertCommerce(commerce: CommerceDto) {
+        firestore.collection(COMMERCES).document(commerce.id).set(commerce).await()
+    }
+
+    suspend fun getCommerces(): List<CommerceDto> {
+        return firestore.collection(COMMERCES).get().await().toObjects(CommerceDto::class.java)
+    }
+
+    suspend fun updateCommerceApproval(commerceId: String, approved: Boolean) {
+        firestore.collection(COMMERCES).document(commerceId).update("isApproved", approved).await()
+    }
+
+    suspend fun upsertPanier(panier: PanierDto) {
+        firestore.collection(PANIERS).document(panier.id).set(panier).await()
+    }
+
+    suspend fun deletePanier(panierId: String) {
+        firestore.collection(PANIERS).document(panierId).delete().await()
+    }
+
+    suspend fun getPaniersByCommerce(commerceId: String): List<PanierDto> {
+        return firestore.collection(PANIERS).whereEqualTo("commerceId", commerceId).get().await().toObjects(PanierDto::class.java)
+    }
+
+    suspend fun upsertReservation(reservation: ReservationDto) {
+        firestore.collection(RESERVATIONS).document(reservation.id).set(reservation).await()
+    }
+
+    suspend fun updateReservationStatus(reservationId: String, status: String) {
+        firestore.collection(RESERVATIONS).document(reservationId).update("status", status).await()
+    }
+
+    suspend fun deleteReservation(reservationId: String) {
+        firestore.collection(RESERVATIONS).document(reservationId).delete().await()
+    }
+
+    suspend fun getReservationsByUser(userId: String): List<ReservationDto> {
+        return firestore.collection(RESERVATIONS).whereEqualTo("userId", userId).get().await().toObjects(ReservationDto::class.java)
+    }
+
+    suspend fun getReservationsByMerchant(merchantId: String): List<ReservationDto> {
+        return firestore.collection(RESERVATIONS).whereEqualTo("merchantId", merchantId).get().await().toObjects(ReservationDto::class.java)
+    }
+
+    suspend fun createNotificationRequest(targetId: String, title: String, body: String) {
+        val payload = mapOf(
+            "targetId" to targetId,
+            "title" to title,
+            "body" to body,
+            "createdAt" to System.currentTimeMillis()
+        )
+        firestore.collection("notification_requests").add(payload).await()
+    }
+
+    companion object {
+        const val USERS = "users"
+        const val COMMERCES = "commerces"
+        const val PANIERS = "paniers"
+        const val RESERVATIONS = "reservations"
+    }
+}

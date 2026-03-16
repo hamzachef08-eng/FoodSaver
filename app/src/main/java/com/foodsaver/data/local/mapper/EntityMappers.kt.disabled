@@ -1,0 +1,96 @@
+package com.foodsaver.data.local.mapper
+
+import com.foodsaver.data.local.entity.CommerceEntity
+import com.foodsaver.data.local.entity.PanierEntity
+import com.foodsaver.data.local.entity.ReservationEntity
+import com.foodsaver.data.local.entity.UserEntity
+import com.foodsaver.data.remote.dto.CommerceDto
+import com.foodsaver.data.remote.dto.PanierDto
+import com.foodsaver.data.remote.dto.ReservationDto
+import com.foodsaver.data.remote.dto.UserDto
+import com.foodsaver.domain.model.Commerce
+import com.foodsaver.domain.model.Panier
+import com.foodsaver.domain.model.Reservation
+import com.foodsaver.domain.model.ReservationStatus
+import com.foodsaver.domain.model.User
+import com.foodsaver.domain.model.UserRole
+
+fun UserEntity.toDomain() = User(
+    id = id,
+    name = name,
+    email = email,
+    password = password,
+    role = UserRole.valueOf(role),
+    isActive = isActive
+)
+
+fun User.toEntity() = UserEntity(
+    id = id,
+    name = name,
+    email = email,
+    password = password,
+    role = role.name,
+    isActive = isActive
+)
+
+fun UserDto.toEntity() = UserEntity(
+    id = id,
+    name = name,
+    email = email,
+    password = "",
+    role = role,
+    isActive = isActive
+)
+
+fun User.toDto() = UserDto(id, name, email, role.name, isActive)
+
+fun CommerceEntity.toDomain() = Commerce(id, name, description, ownerId, address, isApproved)
+
+fun Commerce.toEntity() = CommerceEntity(id, name, description, ownerId, address, isApproved)
+
+fun CommerceDto.toEntity() = CommerceEntity(id, name, description, ownerId, address, isApproved)
+
+fun Commerce.toDto() = CommerceDto(id, name, description, ownerId, address, isApproved)
+
+fun PanierEntity.toDomain() = Panier(id, title, price, quantity, commerceId)
+
+fun Panier.toEntity() = PanierEntity(id, title, price, quantity, commerceId)
+
+fun PanierDto.toEntity() = PanierEntity(id, title, price, quantity, commerceId)
+
+fun Panier.toDto() = PanierDto(id, title, price, quantity, commerceId)
+
+fun ReservationEntity.toDomain() = Reservation(
+    id = id,
+    userId = userId,
+    panierId = panierId,
+    status = ReservationStatus.valueOf(status),
+    date = date,
+    merchantId = merchantId,
+    paid = paid,
+    totalPrice = totalPrice
+)
+
+fun Reservation.toEntity() = ReservationEntity(
+    id = id,
+    userId = userId,
+    panierId = panierId,
+    status = status.name,
+    date = date,
+    merchantId = merchantId,
+    paid = paid,
+    totalPrice = totalPrice
+)
+
+fun ReservationDto.toEntity() = ReservationEntity(
+    id = id,
+    userId = userId,
+    panierId = panierId,
+    status = status,
+    date = date,
+    merchantId = merchantId,
+    paid = paid,
+    totalPrice = totalPrice
+)
+
+fun Reservation.toDto() = ReservationDto(id, userId, panierId, status.name, date, merchantId, paid, totalPrice)

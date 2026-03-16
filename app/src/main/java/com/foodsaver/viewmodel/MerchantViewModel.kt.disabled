@@ -1,0 +1,121 @@
+package com.foodsaver.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.foodsaver.domain.model.Commerce
+import com.foodsaver.domain.model.MerchantStats
+import com.foodsaver.domain.model.Panier
+import com.foodsaver.domain.model.Reservation
+import com.foodsaver.domain.repository.CommerceRepository
+import com.foodsaver.domain.repository.PanierRepository
+import com.foodsaver.domain.repository.ReservationRepository
+import com.foodsaver.domain.usecase.CalculateMerchantStatsUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.UUID
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+
+data class MerchantUiState(
+    val commerces: List<Commerce> = emptyList(),
+    val selectedCommerce: Commerce? = null,
+    val paniers: List<Panier> = emptyList(),
+    val reservations: List<Reservation> = emptyList(),
+    val stats: MerchantStats = MerchantStats(),
+    val message: String? = null
+)
+
+@HiltViewModel
+class MerchantViewModel @Inject constructor(
+    private val commerceRepository: CommerceRepository,
+    private val panierRepository: PanierRepository,
+    private val reservationRepository: ReservationRepository,
+    private val calculateMerchantStatsUseCase: CalculateMerchantStatsUseCase
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(MerchantUiState())
+    val uiState: StateFlow<MerchantUiState> = _uiState.asStateFlow()
+
+    fun loadMerchantData(merchantId: String) {
+        viewModelScope.launch { commerceRepository.syncCommerces() }
+        commerceRepository.observeMerchantCommerces(merchantId)
+            .onEach { commerces ->
+                val selected = _uiState.value.selectedCommerce ?: commerces.firstOrNull()
+                _uiState.value = _uiState.value.copy(commerces = commerces, selectedCommerce = selected)
+                selected?.let { loadPaniers(it.id) }
+            }
+            .launchIn(viewModelScope)
+
+        loadReservations(merchantId)
+    }
+
+    fun selectCommerce(commerce: Commerce) {
+        _uiState.value = _uiState.value.copy(selectedCommerce = commerce)
+        loadPaniers(commerce.id)
+    }
+
+    private fun loadPaniers(commerceId: String) {
+        viewModelScope.launch { panierRepository.syncPaniers(commerceId) }
+        panierRepository.observePaniersByCommerce(commerceId)
+            .onEach { paniers -> _uiState.value = _uiState.value.copy(paniers = paniers) }
+            .launchIn(viewModelScope)
+    }
+
+    fun addPanier(title: String, price: Double, quantity: Int) {
+        val commerceId = _uiState.value.selectedCommerce?.id ?: return
+        viewModelScope.launch {
+            panierRepository.upsertPanier(
+                Panier(
+                    id = UUID.randomUUID().toString(),
+                    title = title,
+                    price = price,
+                    quantity = quantity,
+                    commerceId = commerceId
+                )
+            )
+            _uiState.value = _uiState.value.copy(message = "Basket added")
+        }
+    }
+
+    fun updatePanier(panierId: String, title: String, price: Double, quantity: Int) {
+        val commerceId = _uiState.value.selectedCommerce?.id ?: return
+        viewModelScope.launch {
+            panierRepository.upsertPanier(Panier(panierId, title, price, quantity, commerceId))
+            _uiState.value = _uiState.value.copy(message = "Basket updated")
+        }
+    }
+
+    fun deletePanier(panierId: String) {
+        viewModelScope.launch {
+            panierRepository.deletePanier(panierId)
+            _uiState.value = _uiState.value.copy(message = "Basket deleted")
+        }
+    }
+
+    fun loadReservations(merchantId: String) {
+        viewModelScope.launch { reservationRepository.syncReservations(merchantId = merchantId) }
+        reservationRepository.observeMerchantReservations(merchantId)
+            .onEach {
+                _uiState.value = _uiState.value.copy(
+                    reservations = it,
+                    stats = calculateMerchantStatsUseCase(it)
+                )
+            }
+            .launchIn(viewModelScope)
+    }
+
+    fun updateReservationStatus(reservationId: String, status: String) {
+        viewModelScope.launch {
+            reservationRepository.updateReservationStatus(reservationId, status)
+            _uiState.value = _uiState.value.copy(message = "Reservation updated")
+        }
+    }
+
+    fun clearMessage() {
+        _uiState.value = _uiState.value.copy(message = null)
+    }
+}

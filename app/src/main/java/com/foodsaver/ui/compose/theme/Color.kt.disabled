@@ -1,0 +1,23 @@
+package com.foodsaver.ui.compose.theme
+
+import androidx.compose.ui.graphics.Color
+
+val MdPrimary = Color(0xFFFFC244)
+val MdOnPrimary = Color(0xFF2A2100)
+val MdSecondary = Color(0xFF00A082)
+val MdOnSecondary = Color(0xFFFFFFFF)
+val MdBackground = Color(0xFFFFF8E8)
+val MdSurface = Color(0xFFFFFFFF)
+val MdSurfaceVariant = Color(0xFFFFF0CD)
+val MdOnSurface = Color(0xFF1F1F1F)
+val MdOutline = Color(0xFFE3D4AE)
+
+val MdPrimaryDark = Color(0xFFE3A700)
+val MdOnPrimaryDark = Color(0xFF1F1800)
+val MdSecondaryDark = Color(0xFF45D7BA)
+val MdOnSecondaryDark = Color(0xFF00251E)
+val MdBackgroundDark = Color(0xFF15120A)
+val MdSurfaceDark = Color(0xFF211C11)
+val MdSurfaceVariantDark = Color(0xFF2A2418)
+val MdOnSurfaceDark = Color(0xFFF5E7C2)
+val MdOutlineDark = Color(0xFF6F654D)

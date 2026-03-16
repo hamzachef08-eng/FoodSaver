@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Base.Theme.FoodSaver" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/glovo_yellow</item>
+        <item name="colorOnPrimary">@color/text_primary</item>
+        <item name="colorSecondary">@color/glovo_green</item>
+        <item name="android:windowBackground">@color/glovo_bg</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:statusBarColor">@color/glovo_bg</item>
+        <item name="android:navigationBarColor">@color/surface</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="Theme.FoodSaver" parent="Base.Theme.FoodSaver" />
+
+    <style name="FoodSaverTitle">
+        <item name="android:textSize">26sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <style name="FoodSaverSubtitle">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+
+    <style name="FoodSaverButtonPrimary" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/glovo_yellow</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="cornerRadius">18dp</item>
+    </style>
+
+    <style name="FoodSaverButtonSecondary" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="strokeColor">@color/glovo_green</item>
+        <item name="android:textColor">@color/glovo_green</item>
+        <item name="cornerRadius">18dp</item>
+    </style>
+
+    <style name="FoodSaverInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxBackgroundColor">@color/surface</item>
+        <item name="boxStrokeColor">@color/divider</item>
+        <item name="hintTextColor">@color/text_secondary</item>
+    </style>
+</resources>

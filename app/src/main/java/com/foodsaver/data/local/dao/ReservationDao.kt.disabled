@@ -1,0 +1,29 @@
+package com.foodsaver.data.local.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import com.foodsaver.data.local.entity.ReservationEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface ReservationDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(reservation: ReservationEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(reservations: List<ReservationEntity>)
+
+    @Query("SELECT * FROM reservations WHERE userId = :userId ORDER BY date DESC")
+    fun observeByUser(userId: String): Flow<List<ReservationEntity>>
+
+    @Query("SELECT * FROM reservations WHERE merchantId = :merchantId ORDER BY date DESC")
+    fun observeByMerchant(merchantId: String): Flow<List<ReservationEntity>>
+
+    @Query("UPDATE reservations SET status = :status WHERE id = :reservationId")
+    suspend fun updateStatus(reservationId: String, status: String)
+
+    @Query("DELETE FROM reservations WHERE id = :reservationId")
+    suspend fun delete(reservationId: String)
+}

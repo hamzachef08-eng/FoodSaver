@@ -1,0 +1,14 @@
+package com.foodsaver.domain.model
+
+data class UserSession(
+    val userId: String,
+    val name: String,
+    val email: String,
+    val role: UserRole,
+    val authMode: AuthMode
+)
+
+enum class AuthMode {
+    LOCAL,
+    ONLINE
+}

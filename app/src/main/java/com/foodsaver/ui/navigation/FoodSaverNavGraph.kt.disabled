@@ -1,0 +1,160 @@
+package com.foodsaver.ui.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.foodsaver.domain.model.UserRole
+import com.foodsaver.ui.screens.admin.AdminDashboardScreen
+import com.foodsaver.ui.screens.auth.LoginScreen
+import com.foodsaver.ui.screens.auth.RegisterScreen
+import com.foodsaver.ui.screens.client.ClientHomeScreen
+import com.foodsaver.ui.screens.client.CommerceListScreen
+import com.foodsaver.ui.screens.client.PanierListScreen
+import com.foodsaver.ui.screens.client.ReservationHistoryScreen
+import com.foodsaver.ui.screens.merchant.AddPanierScreen
+import com.foodsaver.ui.screens.merchant.EditPanierScreen
+import com.foodsaver.ui.screens.merchant.MerchantDashboardScreen
+import com.foodsaver.ui.screens.merchant.MerchantReservationsScreen
+import com.foodsaver.viewmodel.AdminViewModel
+import com.foodsaver.viewmodel.AuthViewModel
+import com.foodsaver.viewmodel.ClientViewModel
+import com.foodsaver.viewmodel.MerchantViewModel
+
+@Composable
+fun FoodSaverNavGraph(authViewModel: AuthViewModel) {
+    val navController = rememberNavController()
+    val session by authViewModel.session.collectAsStateWithLifecycle()
+
+    LaunchedEffect(session?.userId, session?.role) {
+        when (session?.role) {
+            UserRole.CLIENT -> navController.navigate(Routes.CLIENT_HOME) {
+                popUpTo(Routes.LOGIN) { inclusive = true }
+            }
+            UserRole.MERCHANT -> navController.navigate(Routes.MERCHANT_DASHBOARD) {
+                popUpTo(Routes.LOGIN) { inclusive = true }
+            }
+            UserRole.ADMIN -> navController.navigate(Routes.ADMIN_DASHBOARD) {
+                popUpTo(Routes.LOGIN) { inclusive = true }
+            }
+            else -> Unit
+        }
+    }
+
+    NavHost(navController = navController, startDestination = Routes.LOGIN) {
+        composable(Routes.LOGIN) {
+            LoginScreen(
+                authViewModel = authViewModel,
+                onRegisterClick = { navController.navigate(Routes.REGISTER) }
+            )
+        }
+
+        composable(Routes.REGISTER) {
+            RegisterScreen(
+                authViewModel = authViewModel,
+                onBackToLogin = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.CLIENT_HOME) {
+            ClientHomeScreen(
+                onBrowseCommerces = { navController.navigate(Routes.COMMERCE_LIST) },
+                onReservationHistory = { navController.navigate(Routes.RESERVATION_HISTORY) },
+                onLogout = {
+                    authViewModel.logout()
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(Routes.LOGIN) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(Routes.COMMERCE_LIST) {
+            val vm: ClientViewModel = hiltViewModel()
+            CommerceListScreen(
+                viewModel = vm,
+                onCommerceClick = { commerceId, merchantId ->
+                    navController.navigate(Routes.panierList(commerceId, merchantId))
+                }
+            )
+        }
+
+        composable(
+            route = Routes.PANIER_LIST,
+            arguments = listOf(
+                navArgument("commerceId") { type = NavType.StringType },
+                navArgument("merchantId") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            val vm: ClientViewModel = hiltViewModel()
+            PanierListScreen(
+                viewModel = vm,
+                commerceId = backStackEntry.arguments?.getString("commerceId").orEmpty(),
+                merchantId = backStackEntry.arguments?.getString("merchantId").orEmpty(),
+                userId = session?.userId.orEmpty()
+            )
+        }
+
+        composable(Routes.RESERVATION_HISTORY) {
+            val vm: ClientViewModel = hiltViewModel()
+            ReservationHistoryScreen(viewModel = vm, userId = session?.userId.orEmpty())
+        }
+
+        composable(Routes.MERCHANT_DASHBOARD) {
+            val vm: MerchantViewModel = hiltViewModel()
+            MerchantDashboardScreen(
+                viewModel = vm,
+                merchantId = session?.userId.orEmpty(),
+                onAddPanier = { navController.navigate(Routes.ADD_PANIER) },
+                onReservations = { navController.navigate(Routes.MERCHANT_RESERVATIONS) },
+                onLogout = {
+                    authViewModel.logout()
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(Routes.LOGIN) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(Routes.ADD_PANIER) {
+            val vm: MerchantViewModel = hiltViewModel()
+            AddPanierScreen(viewModel = vm, onDone = { navController.popBackStack() })
+        }
+
+        composable(
+            route = Routes.EDIT_PANIER,
+            arguments = listOf(navArgument("panierId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val vm: MerchantViewModel = hiltViewModel()
+            EditPanierScreen(
+                panierId = backStackEntry.arguments?.getString("panierId").orEmpty(),
+                viewModel = vm,
+                onDone = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.MERCHANT_RESERVATIONS) {
+            val vm: MerchantViewModel = hiltViewModel()
+            MerchantReservationsScreen(viewModel = vm, merchantId = session?.userId.orEmpty())
+        }
+
+        composable(Routes.ADMIN_DASHBOARD) {
+            val vm: AdminViewModel = hiltViewModel()
+            AdminDashboardScreen(
+                viewModel = vm,
+                onLogout = {
+                    authViewModel.logout()
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(Routes.LOGIN) { inclusive = true }
+                    }
+                }
+            )
+        }
+    }
+}

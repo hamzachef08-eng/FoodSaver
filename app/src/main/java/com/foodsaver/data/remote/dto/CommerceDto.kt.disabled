@@ -1,0 +1,10 @@
+package com.foodsaver.data.remote.dto
+
+data class CommerceDto(
+    val id: String = "",
+    val name: String = "",
+    val description: String = "",
+    val ownerId: String = "",
+    val address: String = "",
+    val isApproved: Boolean = false
+)

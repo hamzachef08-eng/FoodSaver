@@ -1,0 +1,12 @@
+package com.foodsaver.data.remote.dto
+
+data class ReservationDto(
+    val id: String = "",
+    val userId: String = "",
+    val panierId: String = "",
+    val status: String = "PENDING",
+    val date: Long = 0L,
+    val merchantId: String = "",
+    val paid: Boolean = false,
+    val totalPrice: Double = 0.0
+)

@@ -1,0 +1,61 @@
+package com.foodsaver.ui.screens.auth
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.foodsaver.ui.components.PrimaryButton
+import com.foodsaver.utils.ResultState
+import com.foodsaver.viewmodel.AuthViewModel
+
+@Composable
+fun LoginScreen(
+    authViewModel: AuthViewModel,
+    onRegisterClick: () -> Unit
+) {
+    val state by authViewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(state.actionState) {
+        when (val action = state.actionState) {
+            is ResultState.Error -> {
+                snackbarHostState.showSnackbar(action.message)
+                authViewModel.clearActionState()
+            }
+            is ResultState.Success -> {
+                snackbarHostState.showSnackbar(action.data)
+                authViewModel.clearActionState()
+            }
+            else -> Unit
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("FoodSaver Login", style = MaterialTheme.typography.headlineSmall)
+        OutlinedTextField(value = state.email, onValueChange = authViewModel::updateEmail, label = { Text("Email") })
+        OutlinedTextField(value = state.password, onValueChange = authViewModel::updatePassword, label = { Text("Password") })
+        Text(if (state.onlineMode) "Online Auth" else "Local Auth")
+        Switch(checked = state.onlineMode, onCheckedChange = authViewModel::setOnlineMode)
+        PrimaryButton(text = "Login", onClick = authViewModel::login)
+        PrimaryButton(text = "Create account", onClick = onRegisterClick)
+        SnackbarHost(hostState = snackbarHostState)
+    }
+}

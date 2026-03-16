@@ -1,0 +1,18 @@
+package com.foodsaver.ui.navigation
+
+object Routes {
+    const val LOGIN = "login"
+    const val REGISTER = "register"
+    const val CLIENT_HOME = "client_home"
+    const val COMMERCE_LIST = "commerce_list"
+    const val PANIER_LIST = "panier_list/{commerceId}/{merchantId}"
+    const val RESERVATION_HISTORY = "reservation_history"
+    const val MERCHANT_DASHBOARD = "merchant_dashboard"
+    const val ADD_PANIER = "add_panier"
+    const val EDIT_PANIER = "edit_panier/{panierId}"
+    const val MERCHANT_RESERVATIONS = "merchant_reservations"
+    const val ADMIN_DASHBOARD = "admin_dashboard"
+
+    fun panierList(commerceId: String, merchantId: String): String = "panier_list/$commerceId/$merchantId"
+    fun editPanier(panierId: String): String = "edit_panier/$panierId"
+}

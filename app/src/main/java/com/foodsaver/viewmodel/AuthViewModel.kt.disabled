@@ -1,0 +1,83 @@
+package com.foodsaver.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.foodsaver.domain.model.UserRole
+import com.foodsaver.domain.model.UserSession
+import com.foodsaver.domain.usecase.LoginUseCase
+import com.foodsaver.domain.usecase.ObserveSessionUseCase
+import com.foodsaver.domain.usecase.LogoutUseCase
+import com.foodsaver.domain.usecase.RegisterUseCase
+import com.foodsaver.utils.ResultState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class AuthUiState(
+    val name: String = "",
+    val email: String = "",
+    val password: String = "",
+    val selectedRole: UserRole = UserRole.CLIENT,
+    val onlineMode: Boolean = true,
+    val actionState: ResultState<String> = ResultState.Idle
+)
+
+@HiltViewModel
+class AuthViewModel @Inject constructor(
+    private val loginUseCase: LoginUseCase,
+    private val registerUseCase: RegisterUseCase,
+    private val logoutUseCase: LogoutUseCase,
+    observeSessionUseCase: ObserveSessionUseCase
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(AuthUiState())
+    val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+
+    val session: StateFlow<UserSession?> = observeSessionUseCase()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    fun updateName(value: String) = _uiState.value.let { _uiState.value = it.copy(name = value) }
+    fun updateEmail(value: String) = _uiState.value.let { _uiState.value = it.copy(email = value) }
+    fun updatePassword(value: String) = _uiState.value.let { _uiState.value = it.copy(password = value) }
+    fun updateRole(role: UserRole) = _uiState.value.let { _uiState.value = it.copy(selectedRole = role) }
+    fun setOnlineMode(online: Boolean) = _uiState.value.let { _uiState.value = it.copy(onlineMode = online) }
+
+    fun login() {
+        val state = _uiState.value
+        viewModelScope.launch {
+            _uiState.value = state.copy(actionState = ResultState.Loading)
+            val result = loginUseCase(state.email, state.password, state.onlineMode)
+            _uiState.value = result.fold(
+                onSuccess = { state.copy(actionState = ResultState.Success("Login successful")) },
+                onFailure = { state.copy(actionState = ResultState.Error(it.message ?: "Login failed", it)) }
+            )
+        }
+    }
+
+    fun register() {
+        val state = _uiState.value
+        viewModelScope.launch {
+            _uiState.value = state.copy(actionState = ResultState.Loading)
+            val result = registerUseCase(state.name, state.email, state.password, state.selectedRole, state.onlineMode)
+            _uiState.value = result.fold(
+                onSuccess = { state.copy(actionState = ResultState.Success("Register successful")) },
+                onFailure = { state.copy(actionState = ResultState.Error(it.message ?: "Register failed", it)) }
+            )
+        }
+    }
+
+    fun clearActionState() {
+        _uiState.value = _uiState.value.copy(actionState = ResultState.Idle)
+    }
+
+    fun logout() {
+        viewModelScope.launch {
+            logoutUseCase()
+        }
+    }
+}

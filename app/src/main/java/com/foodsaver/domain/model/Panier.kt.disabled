@@ -1,0 +1,9 @@
+package com.foodsaver.domain.model
+
+data class Panier(
+    val id: String,
+    val title: String,
+    val price: Double,
+    val quantity: Int,
+    val commerceId: String
+)

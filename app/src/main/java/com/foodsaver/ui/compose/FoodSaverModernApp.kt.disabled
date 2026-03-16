@@ -1,0 +1,288 @@
+package com.foodsaver.ui.compose
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LocalMall
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.foodsaver.BuildConfig
+import com.foodsaver.ui.compose.components.CommerceCard
+import com.foodsaver.ui.compose.components.FoodBasketCard
+import com.foodsaver.ui.compose.components.PrimaryButton
+import com.foodsaver.ui.compose.components.ReservationCard
+import com.foodsaver.ui.compose.components.StatsCard
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private enum class AppTab { HOME, MERCHANT, RESERVATIONS }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FoodSaverModernApp() {
+    if (!BuildConfig.DEBUG) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("This preview screen is only available in debug builds.")
+        }
+        return
+    }
+
+    var tab by rememberSaveable { mutableStateOf(AppTab.HOME) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var showFilterSheet by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(title = {
+                Text(
+                    when (tab) {
+                        AppTab.HOME -> "Discover"
+                        AppTab.MERCHANT -> "Merchant Dashboard"
+                        AppTab.RESERVATIONS -> "Reservations"
+                    }
+                )
+            })
+        },
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(selected = tab == AppTab.HOME, onClick = { tab = AppTab.HOME }, icon = { Icon(Icons.Outlined.Home, null) }, label = { Text("Home") })
+                NavigationBarItem(selected = tab == AppTab.MERCHANT, onClick = { tab = AppTab.MERCHANT }, icon = { Icon(Icons.Outlined.LocalMall, null) }, label = { Text("Merchant") })
+                NavigationBarItem(selected = tab == AppTab.RESERVATIONS, onClick = { tab = AppTab.RESERVATIONS }, icon = { Icon(Icons.Outlined.Notifications, null) }, label = { Text("History") })
+            }
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = {
+                scope.launch { snackbarHostState.showSnackbar("Quick action triggered") }
+            }) {
+                Icon(Icons.Outlined.LocalMall, contentDescription = null)
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
+        AnimatedContent(
+            targetState = tab,
+            transitionSpec = { (fadeIn() + slideInVertically { it / 8 }) togetherWith (fadeOut() + slideOutVertically { -it / 8 }) },
+            modifier = Modifier.padding(padding)
+        ) { currentTab ->
+            when (currentTab) {
+                AppTab.HOME -> ClientDashboardScreen(onOpenFilters = { showFilterSheet = true }, onReserved = {
+                    scope.launch { snackbarHostState.showSnackbar("Basket reserved successfully") }
+                })
+                AppTab.MERCHANT -> MerchantDashboardScreen()
+                AppTab.RESERVATIONS -> ReservationHistoryScreen()
+            }
+        }
+    }
+
+    if (showFilterSheet) {
+        FilterBottomSheet(onDismiss = { showFilterSheet = false })
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ClientDashboardScreen(onOpenFilters: () -> Unit, onReserved: () -> Unit) {
+    var search by rememberSaveable { mutableStateOf("") }
+    var selectedFilter by rememberSaveable { mutableStateOf("All") }
+    var loading by remember { mutableStateOf(true) }
+    var confirmBasket by remember { mutableStateOf<UiFoodBasket?>(null) }
+
+    val filters = listOf("All", "Bakery", "Meal", "Vegan", "Dessert")
+    val baskets = remember {
+        listOf(
+            UiFoodBasket("1", "Surprise Bakery Box", "Sunrise Bakery", "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=1000&q=60", 5.99, 4, "Bakery"),
+            UiFoodBasket("2", "Fresh Lunch Combo", "Urban Kitchen", "https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=1000&q=60", 7.49, 3, "Meal"),
+            UiFoodBasket("3", "Green Vegan Pack", "Leaf & Bowl", "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1000&q=60", 6.20, 2, "Vegan")
+        )
+    }
+
+    LaunchedEffect(Unit) {
+        delay(800)
+        loading = false
+    }
+
+    val visibleBaskets = baskets.filter {
+        (selectedFilter == "All" || it.category == selectedFilter) &&
+            (search.isBlank() || it.title.contains(search, true) || it.commerceName.contains(search, true))
+    }
+
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Welcome back, Hamza", style = MaterialTheme.typography.headlineSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatsCard("Saved food", "24", "+12%", modifier = Modifier.weight(1f))
+            StatsCard("Money saved", "78 EUR", "+9%", modifier = Modifier.weight(1f))
+        }
+
+        OutlinedTextField(
+            value = search,
+            onValueChange = { search = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Search commerces and baskets") },
+            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+            singleLine = true
+        )
+
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            filters.forEach { filter ->
+                FilterChip(
+                    selected = selectedFilter == filter,
+                    onClick = { selectedFilter = filter },
+                    label = { Text(filter) }
+                )
+            }
+        }
+
+        PrimaryButton(text = "Open advanced filters", onClick = onOpenFilters)
+
+        if (loading) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        } else {
+            LazyColumn(contentPadding = PaddingValues(bottom = 90.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                itemsIndexed(visibleBaskets, key = { _, item -> item.id }) { index, basket ->
+                    AnimatedVisibility(visible = true, enter = fadeIn() + slideInVertically(initialOffsetY = { it / 3 })) {
+                        FoodBasketCard(basket = basket, onReserve = { confirmBasket = basket })
+                    }
+                }
+            }
+        }
+    }
+
+    confirmBasket?.let { selected ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmBasket = null },
+            title = { Text("Confirm reservation") },
+            text = { Text("Reserve ${selected.title} for ${selected.price} EUR?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmBasket = null
+                    onReserved()
+                }) { Text("Reserve") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmBasket = null }) { Text("Cancel") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun MerchantDashboardScreen() {
+    val stats = listOf(
+        UiStat("Baskets sold", "182", "+14%"),
+        UiStat("Revenue", "1,246 EUR", "+8%"),
+        UiStat("Reservations", "79", "+11%")
+    )
+
+    val commerces = listOf(
+        UiCommerce("1", "Urban Kitchen", "Fresh meals every day", "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1000&q=60", 1.4),
+        UiCommerce("2", "Sunrise Bakery", "Croissants and bread", "https://images.unsplash.com/photo-1466978913421-dad2ebd01d17?auto=format&fit=crop&w=1000&q=60", 2.1)
+    )
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+        contentPadding = PaddingValues(start = 0.dp, top = 8.dp, end = 0.dp, bottom = 90.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                stats.forEach { stat ->
+                    StatsCard(stat.label, stat.value, stat.trend, modifier = Modifier.weight(1f))
+                }
+            }
+        }
+
+        item {
+            Text("Your commerces", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
+        }
+
+        itemsIndexed(commerces, key = { _, c -> c.id }) { _, commerce ->
+            CommerceCard(commerce = commerce, onClick = {})
+        }
+    }
+}
+
+@Composable
+private fun ReservationHistoryScreen() {
+    val reservations = listOf(
+        UiReservation("1", "Surprise Bakery Box", "Confirmed", "Today 19:00", 5.99),
+        UiReservation("2", "Fresh Lunch Combo", "Pending", "Tomorrow 13:00", 7.49),
+        UiReservation("3", "Green Vegan Pack", "Completed", "Yesterday 18:30", 6.20)
+    )
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+        contentPadding = PaddingValues(start = 0.dp, top = 10.dp, end = 0.dp, bottom = 90.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        itemsIndexed(reservations, key = { _, r -> r.id }) { _, reservation ->
+            ReservationCard(reservation)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FilterBottomSheet(onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Filter baskets", style = MaterialTheme.typography.titleLarge)
+            Text("Pickups in next 2 hours")
+            Text("Price below 8 EUR")
+            Text("Only high rated commerces")
+            PrimaryButton(text = "Apply filters", onClick = onDismiss)
+        }
+    }
+}

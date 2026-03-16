@@ -1,0 +1,33 @@
+package com.foodsaver.ui.compose
+
+data class UiFoodBasket(
+    val id: String,
+    val title: String,
+    val commerceName: String,
+    val imageUrl: String,
+    val price: Double,
+    val remaining: Int,
+    val category: String
+)
+
+data class UiCommerce(
+    val id: String,
+    val name: String,
+    val description: String,
+    val imageUrl: String,
+    val distanceKm: Double
+)
+
+data class UiReservation(
+    val id: String,
+    val basketTitle: String,
+    val status: String,
+    val pickupTime: String,
+    val total: Double
+)
+
+data class UiStat(
+    val label: String,
+    val value: String,
+    val trend: String
+)

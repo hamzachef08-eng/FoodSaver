@@ -1,0 +1,7 @@
+package com.foodsaver.domain.model
+
+data class MerchantStats(
+    val soldBaskets: Int = 0,
+    val revenue: Double = 0.0,
+    val reservationsCount: Int = 0
+)

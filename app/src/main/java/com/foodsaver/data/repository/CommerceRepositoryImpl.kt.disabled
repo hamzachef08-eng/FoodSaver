@@ -1,0 +1,54 @@
+package com.foodsaver.data.repository
+
+import com.foodsaver.data.local.dao.CommerceDao
+import com.foodsaver.data.local.mapper.toDomain
+import com.foodsaver.data.local.mapper.toDto
+import com.foodsaver.data.local.mapper.toEntity
+import com.foodsaver.data.remote.FirestoreDataSource
+import com.foodsaver.domain.model.Commerce
+import com.foodsaver.domain.repository.CommerceRepository
+import com.foodsaver.utils.NetworkMonitor
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class CommerceRepositoryImpl @Inject constructor(
+    private val commerceDao: CommerceDao,
+    private val firestoreDataSource: FirestoreDataSource,
+    private val networkMonitor: NetworkMonitor
+) : CommerceRepository {
+
+    override fun observeApprovedCommerces(): Flow<List<Commerce>> {
+        return commerceDao.observeApproved().map { entities -> entities.map { it.toDomain() } }
+    }
+
+    override fun observeAllCommerces(): Flow<List<Commerce>> {
+        return commerceDao.observeAll().map { entities -> entities.map { it.toDomain() } }
+    }
+
+    override fun observeMerchantCommerces(merchantId: String): Flow<List<Commerce>> {
+        return commerceDao.observeMerchantCommerces(merchantId).map { entities -> entities.map { it.toDomain() } }
+    }
+
+    override suspend fun createCommerce(commerce: Commerce) {
+        commerceDao.upsert(commerce.toEntity())
+        if (networkMonitor.isOnline()) {
+            firestoreDataSource.upsertCommerce(commerce.toDto())
+        }
+    }
+
+    override suspend fun approveCommerce(commerceId: String, approved: Boolean) {
+        commerceDao.approve(commerceId, approved)
+        if (networkMonitor.isOnline()) {
+            firestoreDataSource.updateCommerceApproval(commerceId, approved)
+        }
+    }
+
+    override suspend fun syncCommerces() {
+        if (!networkMonitor.isOnline()) return
+        val remote = firestoreDataSource.getCommerces()
+        commerceDao.upsertAll(remote.map { it.toEntity() })
+    }
+}

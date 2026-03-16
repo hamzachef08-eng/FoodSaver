@@ -1,0 +1,95 @@
+package com.foodsaver.data.repository
+
+import com.foodsaver.data.local.dao.UserDao
+import com.foodsaver.data.local.mapper.toDomain
+import com.foodsaver.data.local.mapper.toDto
+import com.foodsaver.data.local.mapper.toEntity
+import com.foodsaver.data.local.preferences.SessionDataStore
+import com.foodsaver.data.remote.FirebaseAuthDataSource
+import com.foodsaver.data.remote.FirestoreDataSource
+import com.foodsaver.domain.model.AuthMode
+import com.foodsaver.domain.model.User
+import com.foodsaver.domain.model.UserRole
+import com.foodsaver.domain.model.UserSession
+import com.foodsaver.domain.repository.AuthRepository
+import kotlinx.coroutines.flow.Flow
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class AuthRepositoryImpl @Inject constructor(
+    private val userDao: UserDao,
+    private val firebaseAuthDataSource: FirebaseAuthDataSource,
+    private val firestoreDataSource: FirestoreDataSource,
+    private val sessionDataStore: SessionDataStore
+) : AuthRepository {
+
+    override suspend fun registerLocal(name: String, email: String, password: String, role: UserRole): Result<User> {
+        val existing = userDao.getByEmail(email)
+        if (existing != null) return Result.failure(IllegalArgumentException("User already exists"))
+
+        val user = User(
+            id = UUID.randomUUID().toString(),
+            name = name,
+            email = email,
+            password = password,
+            role = role,
+            isActive = true
+        )
+        userDao.upsert(user.toEntity())
+        saveSession(user, online = false)
+        return Result.success(user)
+    }
+
+    override suspend fun loginLocal(email: String, password: String): Result<User> {
+        val user = userDao.login(email, password)?.toDomain()
+            ?: return Result.failure(IllegalArgumentException("Invalid credentials"))
+        if (!user.isActive) return Result.failure(IllegalStateException("User is disabled"))
+        saveSession(user, online = false)
+        return Result.success(user)
+    }
+
+    override suspend fun registerOnline(name: String, email: String, password: String, role: UserRole): Result<User> {
+        return runCatching {
+            val userDto = firebaseAuthDataSource.register(name, email, password, role)
+            firestoreDataSource.upsertUser(userDto)
+            userDao.upsert(userDto.toEntity().copy(password = password))
+            val user = userDto.toEntity().copy(password = password).toDomain()
+            saveSession(user, online = true)
+            user
+        }
+    }
+
+    override suspend fun loginOnline(email: String, password: String): Result<User> {
+        return runCatching {
+            val userId = firebaseAuthDataSource.login(email, password)
+            val userDto = firestoreDataSource.getUser(userId) ?: error("User profile missing")
+            val userEntity = userDto.toEntity().copy(password = password)
+            userDao.upsert(userEntity)
+            val user = userEntity.toDomain()
+            if (!user.isActive) error("User is disabled")
+            saveSession(user, online = true)
+            user
+        }
+    }
+
+    override fun observeSession(): Flow<UserSession?> = sessionDataStore.observeSession()
+
+    override suspend fun saveSession(user: User, online: Boolean) {
+        sessionDataStore.saveSession(
+            UserSession(
+                userId = user.id,
+                name = user.name,
+                email = user.email,
+                role = user.role,
+                authMode = if (online) AuthMode.ONLINE else AuthMode.LOCAL
+            )
+        )
+    }
+
+    override suspend fun logout() {
+        firebaseAuthDataSource.signOut()
+        sessionDataStore.clearSession()
+    }
+}

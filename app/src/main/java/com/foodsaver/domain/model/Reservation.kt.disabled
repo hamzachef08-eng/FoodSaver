@@ -1,0 +1,12 @@
+package com.foodsaver.domain.model
+
+data class Reservation(
+    val id: String,
+    val userId: String,
+    val panierId: String,
+    val status: ReservationStatus,
+    val date: Long,
+    val merchantId: String = "",
+    val paid: Boolean = false,
+    val totalPrice: Double = 0.0
+)

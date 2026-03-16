@@ -1,0 +1,23 @@
+# Environment
+.DS_Store
+Thumbs.db
+*.iml
+*.log
+/local.properties
+**/local.properties
+
+# IntelliJ/Android Studio
+.idea/
+/caches/
+
+# Gradle
+.gradle/
+/build/
+**/build/
+
+# Firebase
+# .firebaserc
+# firebase.json
+
+# Sensitive
+**/google-services.json

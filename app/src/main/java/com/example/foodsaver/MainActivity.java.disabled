@@ -1,0 +1,6 @@
+﻿package com.example.foodsaver;
+
+public final class MainActivity {
+    private MainActivity() {
+    }
+}

@@ -1,0 +1,13 @@
+package com.foodsaver.domain.repository
+
+import com.foodsaver.domain.model.Reservation
+import kotlinx.coroutines.flow.Flow
+
+interface ReservationRepository {
+    fun observeUserReservations(userId: String): Flow<List<Reservation>>
+    fun observeMerchantReservations(merchantId: String): Flow<List<Reservation>>
+    suspend fun createReservation(reservation: Reservation)
+    suspend fun updateReservationStatus(reservationId: String, status: String)
+    suspend fun deleteReservation(reservationId: String)
+    suspend fun syncReservations(userId: String? = null, merchantId: String? = null)
+}

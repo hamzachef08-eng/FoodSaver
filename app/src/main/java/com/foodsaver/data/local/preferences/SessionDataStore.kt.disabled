@@ -1,0 +1,63 @@
+package com.foodsaver.data.local.preferences
+
+import android.content.Context
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.foodsaver.domain.model.AuthMode
+import com.foodsaver.domain.model.UserRole
+import com.foodsaver.domain.model.UserSession
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import java.io.IOException
+
+private val Context.sessionDataStore by preferencesDataStore(name = "foodsaver_session")
+
+class SessionDataStore(private val context: Context) {
+
+    private object Keys {
+        val USER_ID = stringPreferencesKey("user_id")
+        val NAME = stringPreferencesKey("name")
+        val EMAIL = stringPreferencesKey("email")
+        val ROLE = stringPreferencesKey("role")
+        val AUTH_MODE = stringPreferencesKey("auth_mode")
+    }
+
+    fun observeSession(): Flow<UserSession?> = context.sessionDataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences()) else throw exception
+        }
+        .map { prefs -> prefs.toSession() }
+
+    suspend fun saveSession(session: UserSession) {
+        context.sessionDataStore.edit { prefs ->
+            prefs[Keys.USER_ID] = session.userId
+            prefs[Keys.NAME] = session.name
+            prefs[Keys.EMAIL] = session.email
+            prefs[Keys.ROLE] = session.role.name
+            prefs[Keys.AUTH_MODE] = session.authMode.name
+        }
+    }
+
+    suspend fun clearSession() {
+        context.sessionDataStore.edit { it.clear() }
+    }
+
+    private fun Preferences.toSession(): UserSession? {
+        val userId = this[Keys.USER_ID] ?: return null
+        val name = this[Keys.NAME] ?: return null
+        val email = this[Keys.EMAIL] ?: return null
+        val role = this[Keys.ROLE] ?: return null
+        val authMode = this[Keys.AUTH_MODE] ?: return null
+        return UserSession(
+            userId = userId,
+            name = name,
+            email = email,
+            role = UserRole.valueOf(role),
+            authMode = AuthMode.valueOf(authMode)
+        )
+    }
+}

@@ -1,0 +1,68 @@
+package com.foodsaver.data.repository
+
+import com.foodsaver.data.local.dao.ReservationDao
+import com.foodsaver.data.local.mapper.toDomain
+import com.foodsaver.data.local.mapper.toDto
+import com.foodsaver.data.local.mapper.toEntity
+import com.foodsaver.data.remote.FirestoreDataSource
+import com.foodsaver.domain.model.Reservation
+import com.foodsaver.domain.repository.ReservationRepository
+import com.foodsaver.utils.NetworkMonitor
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class ReservationRepositoryImpl @Inject constructor(
+    private val reservationDao: ReservationDao,
+    private val firestoreDataSource: FirestoreDataSource,
+    private val networkMonitor: NetworkMonitor
+) : ReservationRepository {
+
+    override fun observeUserReservations(userId: String): Flow<List<Reservation>> {
+        return reservationDao.observeByUser(userId).map { list -> list.map { it.toDomain() } }
+    }
+
+    override fun observeMerchantReservations(merchantId: String): Flow<List<Reservation>> {
+        return reservationDao.observeByMerchant(merchantId).map { list -> list.map { it.toDomain() } }
+    }
+
+    override suspend fun createReservation(reservation: Reservation) {
+        reservationDao.upsert(reservation.toEntity())
+        if (networkMonitor.isOnline()) {
+            firestoreDataSource.upsertReservation(reservation.toDto())
+            firestoreDataSource.createNotificationRequest(
+                targetId = reservation.merchantId,
+                title = "New reservation",
+                body = "A client has reserved a basket."
+            )
+        }
+    }
+
+    override suspend fun updateReservationStatus(reservationId: String, status: String) {
+        reservationDao.updateStatus(reservationId, status)
+        if (networkMonitor.isOnline()) {
+            firestoreDataSource.updateReservationStatus(reservationId, status)
+        }
+    }
+
+    override suspend fun deleteReservation(reservationId: String) {
+        reservationDao.delete(reservationId)
+        if (networkMonitor.isOnline()) {
+            firestoreDataSource.deleteReservation(reservationId)
+        }
+    }
+
+    override suspend fun syncReservations(userId: String?, merchantId: String?) {
+        if (!networkMonitor.isOnline()) return
+        userId?.let {
+            val remote = firestoreDataSource.getReservationsByUser(it)
+            reservationDao.upsertAll(remote.map { dto -> dto.toEntity() })
+        }
+        merchantId?.let {
+            val remote = firestoreDataSource.getReservationsByMerchant(it)
+            reservationDao.upsertAll(remote.map { dto -> dto.toEntity() })
+        }
+    }
+}

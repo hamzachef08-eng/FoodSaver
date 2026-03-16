@@ -1,0 +1,13 @@
+package com.foodsaver.domain.repository
+
+import com.foodsaver.domain.model.Commerce
+import kotlinx.coroutines.flow.Flow
+
+interface CommerceRepository {
+    fun observeApprovedCommerces(): Flow<List<Commerce>>
+    fun observeAllCommerces(): Flow<List<Commerce>>
+    fun observeMerchantCommerces(merchantId: String): Flow<List<Commerce>>
+    suspend fun createCommerce(commerce: Commerce)
+    suspend fun approveCommerce(commerceId: String, approved: Boolean)
+    suspend fun syncCommerces()
+}

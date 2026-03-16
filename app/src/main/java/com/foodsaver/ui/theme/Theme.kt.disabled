@@ -1,0 +1,22 @@
+package com.foodsaver.ui.theme
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
+
+private val AppTypography = Typography()
+
+@Composable
+fun FoodSaverTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = androidx.compose.material3.lightColorScheme(
+            primary = FreshGreen,
+            secondary = WarmOrange,
+            background = Cream,
+            onBackground = SoftGray,
+            tertiary = DeepGreen
+        ),
+        typography = AppTypography,
+        content = content
+    )
+}

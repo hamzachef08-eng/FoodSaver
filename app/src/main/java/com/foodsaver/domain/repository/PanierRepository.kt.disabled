@@ -1,0 +1,11 @@
+package com.foodsaver.domain.repository
+
+import com.foodsaver.domain.model.Panier
+import kotlinx.coroutines.flow.Flow
+
+interface PanierRepository {
+    fun observePaniersByCommerce(commerceId: String): Flow<List<Panier>>
+    suspend fun upsertPanier(panier: Panier)
+    suspend fun deletePanier(panierId: String)
+    suspend fun syncPaniers(commerceId: String)
+}

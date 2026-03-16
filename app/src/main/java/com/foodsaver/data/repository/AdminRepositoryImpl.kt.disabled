@@ -1,0 +1,38 @@
+package com.foodsaver.data.repository
+
+import com.foodsaver.data.local.dao.UserDao
+import com.foodsaver.data.local.mapper.toDomain
+import com.foodsaver.data.local.mapper.toEntity
+import com.foodsaver.data.remote.FirestoreDataSource
+import com.foodsaver.domain.model.User
+import com.foodsaver.domain.repository.AdminRepository
+import com.foodsaver.utils.NetworkMonitor
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class AdminRepositoryImpl @Inject constructor(
+    private val userDao: UserDao,
+    private val firestoreDataSource: FirestoreDataSource,
+    private val networkMonitor: NetworkMonitor
+) : AdminRepository {
+
+    override fun observeUsers(): Flow<List<User>> {
+        return userDao.observeAll().map { users -> users.map { it.toDomain() } }
+    }
+
+    override suspend fun setUserActive(userId: String, active: Boolean) {
+        userDao.setActive(userId, active)
+        if (networkMonitor.isOnline()) {
+            val user = firestoreDataSource.getUser(userId) ?: return
+            firestoreDataSource.upsertUser(user.copy(isActive = active))
+        }
+    }
+
+    suspend fun syncUsers() {
+        if (!networkMonitor.isOnline()) return
+        userDao.upsertAll(firestoreDataSource.getUsers().map { it.toEntity() })
+    }
+}

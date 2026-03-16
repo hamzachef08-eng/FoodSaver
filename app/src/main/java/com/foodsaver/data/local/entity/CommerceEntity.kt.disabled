@@ -1,0 +1,14 @@
+package com.foodsaver.data.local.entity
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "commerces")
+data class CommerceEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val description: String,
+    val ownerId: String,
+    val address: String,
+    val isApproved: Boolean = false
+)

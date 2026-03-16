@@ -1,0 +1,16 @@
+package com.foodsaver.domain.repository
+
+import com.foodsaver.domain.model.User
+import com.foodsaver.domain.model.UserRole
+import com.foodsaver.domain.model.UserSession
+import kotlinx.coroutines.flow.Flow
+
+interface AuthRepository {
+    suspend fun registerLocal(name: String, email: String, password: String, role: UserRole): Result<User>
+    suspend fun loginLocal(email: String, password: String): Result<User>
+    suspend fun registerOnline(name: String, email: String, password: String, role: UserRole): Result<User>
+    suspend fun loginOnline(email: String, password: String): Result<User>
+    fun observeSession(): Flow<UserSession?>
+    suspend fun saveSession(user: User, online: Boolean)
+    suspend fun logout()
+}

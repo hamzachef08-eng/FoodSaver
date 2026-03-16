@@ -1,0 +1,9 @@
+package com.foodsaver.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+val FreshGreen = Color(0xFF2E7D32)
+val WarmOrange = Color(0xFFF57C00)
+val Cream = Color(0xFFFFFBF2)
+val SoftGray = Color(0xFF5F6368)
+val DeepGreen = Color(0xFF1B5E20)

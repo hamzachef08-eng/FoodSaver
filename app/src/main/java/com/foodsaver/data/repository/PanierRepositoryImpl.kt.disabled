@@ -1,0 +1,46 @@
+package com.foodsaver.data.repository
+
+import com.foodsaver.data.local.dao.PanierDao
+import com.foodsaver.data.local.mapper.toDomain
+import com.foodsaver.data.local.mapper.toDto
+import com.foodsaver.data.local.mapper.toEntity
+import com.foodsaver.data.remote.FirestoreDataSource
+import com.foodsaver.domain.model.Panier
+import com.foodsaver.domain.repository.PanierRepository
+import com.foodsaver.utils.NetworkMonitor
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class PanierRepositoryImpl @Inject constructor(
+    private val panierDao: PanierDao,
+    private val firestoreDataSource: FirestoreDataSource,
+    private val networkMonitor: NetworkMonitor
+) : PanierRepository {
+
+    override fun observePaniersByCommerce(commerceId: String): Flow<List<Panier>> {
+        return panierDao.observeByCommerce(commerceId).map { list -> list.map { it.toDomain() } }
+    }
+
+    override suspend fun upsertPanier(panier: Panier) {
+        panierDao.upsert(panier.toEntity())
+        if (networkMonitor.isOnline()) {
+            firestoreDataSource.upsertPanier(panier.toDto())
+        }
+    }
+
+    override suspend fun deletePanier(panierId: String) {
+        panierDao.deleteById(panierId)
+        if (networkMonitor.isOnline()) {
+            firestoreDataSource.deletePanier(panierId)
+        }
+    }
+
+    override suspend fun syncPaniers(commerceId: String) {
+        if (!networkMonitor.isOnline()) return
+        val remote = firestoreDataSource.getPaniersByCommerce(commerceId)
+        panierDao.upsertAll(remote.map { it.toEntity() })
+    }
+}

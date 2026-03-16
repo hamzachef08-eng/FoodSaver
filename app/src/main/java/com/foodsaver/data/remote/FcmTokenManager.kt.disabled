@@ -1,0 +1,26 @@
+package com.foodsaver.data.remote
+
+import android.util.Log
+import com.google.firebase.messaging.FirebaseMessaging
+import kotlinx.coroutines.tasks.await
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class FcmTokenManager @Inject constructor(
+    private val messaging: FirebaseMessaging
+) {
+    suspend fun refreshToken(): String {
+        val token = messaging.token.await()
+        Log.d("FcmTokenManager", "FCM token: $token")
+        return token
+    }
+
+    suspend fun subscribeToMerchantTopic(merchantId: String) {
+        messaging.subscribeToTopic("merchant_$merchantId").await()
+    }
+
+    suspend fun subscribeToClientTopic(clientId: String) {
+        messaging.subscribeToTopic("client_$clientId").await()
+    }
+}
